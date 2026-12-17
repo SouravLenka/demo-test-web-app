@@ -16,7 +16,7 @@ A deliberately small, local-only React application built as a test target for **
 The demo includes a few safe, visible issues for BugScout to report:
 
 1. An icon-only button without an accessible name.
-2. An image element in the UI with no alternative text (if/when included in the visual demo).
+2. A deliberately missing image resource with no alternative text.
 3. A fixed-width activity strip that causes horizontal overflow at common viewport widths.
 4. A help link that leads to a not-found route.
 
