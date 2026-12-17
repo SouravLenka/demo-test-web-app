@@ -54,10 +54,20 @@ function DashboardPage() {
   const [health, setHealth] = useState("Checking local API…");
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((response) => response.json())
-      .then((data) => setHealth(data.status === "ok" ? "All systems operational" : "API unavailable"))
+    const controller = new AbortController();
+
+    fetch("/api/health", { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Health check failed");
+        return response.json();
+      })
+      .then((data) => {
+        if (data.status !== "ok") throw new Error("Unexpected health response");
+        setHealth("All systems operational");
+      })
       .catch(() => setHealth("API unavailable"));
+
+    return () => controller.abort();
   }, []);
 
   return (
@@ -89,13 +99,24 @@ function UsersPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/users")
+    const controller = new AbortController();
+
+    fetch("/api/users", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Could not load team members");
         return response.json();
       })
-      .then((data) => setUsers(data.users))
-      .catch((requestError) => setError(requestError.message));
+      .then((data) => {
+        if (!Array.isArray(data.users)) {
+          throw new Error("The team service returned an invalid response.");
+        }
+        setUsers(data.users);
+      })
+      .catch((requestError) => {
+        if (requestError.name !== "AbortError") setError(requestError.message);
+      });
+
+    return () => controller.abort();
   }, []);
 
   return (
@@ -126,13 +147,24 @@ function UserDetailPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetch(`/api/users/${userId}`)
+    const controller = new AbortController();
+
+    fetch(`/api/users/${encodeURIComponent(userId)}`, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("This team member could not be found.");
         return response.json();
       })
-      .then(setUser)
-      .catch((error) => setMessage(error.message));
+      .then((data) => {
+        if (!data || typeof data.name !== "string" || typeof data.email !== "string") {
+          throw new Error("The team service returned an invalid profile.");
+        }
+        setUser(data);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setMessage(error.message);
+      });
+
+    return () => controller.abort();
   }, [userId]);
 
   return (
@@ -160,8 +192,12 @@ function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
       });
-      const data = await response.json();
-      setFeedback(data.message);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setFeedback(data.message || "Sign-in was unsuccessful. Please check your details.");
+        return;
+      }
+      setFeedback(data.message || "Demo sign-in accepted.");
     } catch {
       setFeedback("The local demo API could not be reached.");
     }
