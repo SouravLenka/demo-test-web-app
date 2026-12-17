@@ -40,6 +40,7 @@ function HomePage() {
           <Link className="button secondary" to="/users">Explore team</Link>
         </div>
       </section>
+      <img className="team-banner" src="/missing-team-photo.png" />
       <section className="feature-grid">
         <article className="feature-card"><span>01</span><h2>Clear overview</h2><p>Review the current workspace at a glance.</p></article>
         <article className="feature-card"><span>02</span><h2>People directory</h2><p>Browse team profiles and role information.</p></article>
